@@ -1,16 +1,18 @@
-import React, { JSX } from 'react';
+import { JSX, useEffect } from 'react';
 import {
   useForm,
   SubmitHandler,
   FieldValues,
   DefaultValues,
   Path,
-  RegisterOptions,
   FieldError,
 } from "react-hook-form";
+import { yupResolver } from '@hookform/resolvers/yup';
+import { ObjectSchema } from 'yup';
 
 import InputField from '../components/InputField';
 import SelectField from '../components/SelectField';
+
 import '../styles/VehicleForm.css';
 
 export interface Option {
@@ -22,10 +24,6 @@ export interface FieldConfig {
   label: string;
   name: string;
   required?: boolean;
-  pattern?: RegExp;
-  minLength?: number;
-  maxLength?: number;
-  validate?: (value: unknown) => boolean | string;
   type?: string;
   placeholder?: string;
 }
@@ -36,7 +34,7 @@ export interface SelectFieldConfig extends FieldConfig {
 }
 
 interface VehicleFormProps<T extends FieldValues> {
-  defaultValues: T;
+  defaultValues: DefaultValues<T>;
   fields: FieldConfig[];
   selectFields?: SelectFieldConfig[];
   onSubmit: SubmitHandler<T>;
@@ -44,6 +42,7 @@ interface VehicleFormProps<T extends FieldValues> {
   errorMessage?: string | null;
   onCancel?: () => void;
   isEditMode: boolean;
+  schema: ObjectSchema<any>;
 }
 
 function VehicleForm<T extends FieldValues>({
@@ -55,15 +54,19 @@ function VehicleForm<T extends FieldValues>({
   errorMessage,
   onCancel,
   isEditMode,
+  schema,
 }: VehicleFormProps<T>): JSX.Element {
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<T>({ defaultValues: defaultValues as DefaultValues<T> });
+  } = useForm<T>({
+    resolver: yupResolver(schema),
+    defaultValues,
+  });
 
-  React.useEffect(() => {
+  useEffect(() => {
     reset(defaultValues);
   }, [defaultValues, reset]);
 
@@ -82,24 +85,11 @@ function VehicleForm<T extends FieldValues>({
   }
 
   return (
-    <div className="vehicle-form-container">
-    <form 
-      onSubmit={handleSubmit(wrappedSubmit)}
-      className="vehicle-form"
-    >
+    <form onSubmit={handleSubmit(wrappedSubmit)} className="vehicle-form">
       {fields.map((field) => {
-        const validationRules: RegisterOptions<T, Path<T>> = {
-          ...(field.required && { required: `${field.label} is required.` }),
-          ...(field.pattern && { pattern: { value: field.pattern, message: `Invalid ${field.label} format.` } }),
-          ...(field.minLength && { minLength: { value: field.minLength, message: `${field.label} must be at least ${field.minLength} characters.` } }),
-          ...(field.maxLength && { maxLength: { value: field.maxLength, message: `${field.label} must be at most ${field.maxLength} characters.` } }),
-          ...(field.validate && { validate: field.validate }),
-        };
-
         const error = getFieldError(field.name as Path<T>);
-
         return (
-          <InputField<T>
+          <InputField
             key={field.name}
             name={field.name as Path<T>}
             label={field.label}
@@ -107,7 +97,6 @@ function VehicleForm<T extends FieldValues>({
             placeholder={field.placeholder}
             required={field.required}
             register={register}
-            validation={validationRules}
             error={error}
             disabled={isSubmitting}
           />
@@ -115,34 +104,22 @@ function VehicleForm<T extends FieldValues>({
       })}
 
       {selectFields?.map((selectField) => {
-        const validationRules: RegisterOptions<T, Path<T>> = {
-          ...(selectField.required && { required: `${selectField.label} is required.` }),
-          ...(selectField.validate && { validate: selectField.validate }),
-        };
-
         const error = getFieldError(selectField.name as Path<T>);
-
         return (
-          <SelectField<T>
+          <SelectField
             key={selectField.name}
             name={selectField.name as Path<T>}
             label={selectField.label}
             options={selectField.options}
             required={selectField.required}
-            disabled={selectField.disabled || isSubmitting}
             register={register}
-            validation={validationRules}
             error={error}
+            disabled={selectField.disabled || isSubmitting}
           />
         );
       })}
 
-    <div className="vehicle-form__actions">
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className={`vehicle-form__button${isSubmitting ? ' vehicle-form__button--disabled' : ''}`}
-      >
+      <button type="submit" disabled={isSubmitting} className="vehicle-form__button">
         {isEditMode ? 'Save' : 'Add'}
       </button>
 
@@ -153,21 +130,15 @@ function VehicleForm<T extends FieldValues>({
             reset(defaultValues);
             onCancel();
           }}
-          disabled={isSubmitting}
           className="vehicle-form__button vehicle-form__button--cancel"
+          disabled={isSubmitting}
         >
           Cancel
         </button>
       )}
-      </div>
-      
-      {errorMessage && (
-        <div className="vehicle-form__error-message">
-          {errorMessage}
-        </div>
-      )}
+
+      {errorMessage && <p className="form-error-message">{errorMessage}</p>}
     </form>
-    </div>
   );
 }
 

@@ -5,20 +5,23 @@ import { useGetVehicleModelByIdQuery, useUpdateVehicleModelMutation, VehicleMode
 import { useGetVehicleMakesQuery } from '../api/vehicleMakeApi';
 import VehicleForm, { SelectFieldConfig, Option } from '../components/VehicleForm';
 import { fields } from '../utils/constants';
+import { vehicleModelSchema } from '../utils/schemas';
 
 const VehicleModelEdit: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [defaultValues, setDefaultValues] = useState<{ name: string; abrv: string; make_id: number } | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const { data, isLoading, error } = useGetVehicleModelByIdQuery(Number(id));
   const { data: makes, isLoading: isLoadingMakes } = useGetVehicleMakesQuery();
   const [updateVehicleModel, { isLoading: isUpdating }] = useUpdateVehicleModelMutation();
 
+  const [defaultValues, setDefaultValues] = useState<{ name: string; abrv: string; make_id: number } | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   useEffect(() => {
     if (data && data.length > 0) {
       const doc = data[0];
-      setDefaultValues({ name: doc.name, abrv: doc.abrv, make_id: doc.make_id });
+      setDefaultValues({ name: doc.name, abrv: doc.abrv ?? '', make_id: doc.make_id });
       setErrorMessage(null);
     } else if (!isLoading) {
       setErrorMessage('Model not found');
@@ -30,7 +33,7 @@ const VehicleModelEdit: React.FC = () => {
   if (error) return <div>Error loading model data.</div>;
   if (!defaultValues) return <div>{errorMessage || 'Loading...'}</div>;
 
-  const makesOptions: Option[] = makes ? makes.map((m) => ({ label: m.name, value: m.id })) : [];
+  const makesOptions: Option[] = makes ? makes.map(m => ({ label: m.name, value: m.id })) : [];
   const selectFields: SelectFieldConfig[] = [
     {
       label: 'Manufacturer',
@@ -66,8 +69,8 @@ const VehicleModelEdit: React.FC = () => {
         onSubmit={onSubmit}
         isSubmitting={isUpdating}
         errorMessage={errorMessage}
-        isEditMode
-        onCancel={() => navigate('/vehicle-models')}
+        isEditMode={true}
+        schema={vehicleModelSchema}
       />
     </motion.div>
   );

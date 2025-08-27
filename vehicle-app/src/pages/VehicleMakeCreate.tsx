@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useCreateVehicleMakeMutation } from '../api/vehicleMakeApi';
+import { useCreateVehicleMakeMutation, VehicleMake } from '../api/vehicleMakeApi';
 import VehicleForm from '../components/VehicleForm';
 import { fields } from '../utils/constants';
+import { vehicleMakeSchema } from '../utils/schemas';
 
 const VehicleMakeCreate: React.FC = () => {
   const navigate = useNavigate();
   const [createVehicleMake, { isLoading }] = useCreateVehicleMakeMutation();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  
-  const onSubmit = async (data: Omit<{ name: string; abrv: string }, 'id'>) => {
+
+  const defaultValues = { name: '', abrv: '' };
+
+  const onSubmit = async (data: Omit<VehicleMake, 'id'>) => {
     setErrorMessage(null);
+
     try {
       await createVehicleMake(data).unwrap();
       navigate('/vehicle-makes');
@@ -29,13 +33,13 @@ const VehicleMakeCreate: React.FC = () => {
     >      
       <h1 className="heading">Create Vehicle Manufacturer</h1>
       <VehicleForm
-        defaultValues={{ name: '', abrv: '' }}
+        defaultValues={defaultValues}
         fields={fields}
         onSubmit={onSubmit}
         isSubmitting={isLoading}
         errorMessage={errorMessage}
         isEditMode={false}
-        onCancel={() => navigate('/vehicle-makes')}
+        schema={vehicleMakeSchema}
       />
     </motion.div>
   );

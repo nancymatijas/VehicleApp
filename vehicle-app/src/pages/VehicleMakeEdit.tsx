@@ -4,24 +4,26 @@ import { motion } from 'framer-motion';
 import { useGetVehicleMakeByIdQuery, useUpdateVehicleMakeMutation, VehicleMake } from '../api/vehicleMakeApi';
 import VehicleForm from '../components/VehicleForm';
 import { fields } from '../utils/constants';
+import { vehicleMakeSchema } from '../utils/schemas';
 
 const VehicleMakeEdit: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [defaultValues, setDefaultValues] = useState<{ name: string; abrv: string } | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const { data, isLoading, error } = useGetVehicleMakeByIdQuery(Number(id));
-  const make = data && data.length > 0 ? data[0] : undefined;
+  const [defaultValues, setDefaultValues] = useState<{ name: string; abrv?: string } | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [updateVehicleMake, { isLoading: isUpdating }] = useUpdateVehicleMakeMutation();
 
   useEffect(() => {
-    if (make) {
-      setDefaultValues({ name: make.name, abrv: make.abrv });
+    if (data && data.length > 0) {
+      const make = data[0];
+      setDefaultValues({ name: make.name, abrv: make.abrv ?? '' })
       setErrorMessage(null);
     } else if (!isLoading) {
       setErrorMessage('Manufacturer not found');
     }
-  }, [make, isLoading]);
+  }, [data, isLoading]);
 
   if (!id) return <div>Invalid ID</div>;
   if (isLoading) return <div>Loading...</div>;
@@ -31,7 +33,8 @@ const VehicleMakeEdit: React.FC = () => {
   const onSubmit = async (data: Omit<VehicleMake, 'id'>) => {
     setErrorMessage(null);
     try {
-      await updateVehicleMake({ id: Number(id), ...data }).unwrap();
+      const dataToUpdate = { id: Number(id), name: data.name, abrv: data.abrv ?? '' };
+      await updateVehicleMake(dataToUpdate).unwrap();
       navigate('/vehicle-makes');
     } catch {
       setErrorMessage('Error saving data.');
@@ -52,8 +55,8 @@ const VehicleMakeEdit: React.FC = () => {
         onSubmit={onSubmit}
         isSubmitting={isUpdating}
         errorMessage={errorMessage}
-        isEditMode
-        onCancel={() => navigate('/vehicle-makes')}
+        isEditMode={true}
+        schema={vehicleMakeSchema}
       />
     </motion.div>
   );
